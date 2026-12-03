@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1d302a">
+  <title>姑苏院子 · 全屋模型</title>
+  <link rel="stylesheet" href="工作台资源/studio.css">
+</head>
+<body>
+<svg class="glyphs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="i-court" viewBox="0 0 40 40"><path d="M7 31.5V12l13-7 13 7v19.5l-13 6z M7 12l13 6.5L33 12 M20 18.5V37 M13.5 15.2V26l6.5 3.3 6.5-3.3V15.2 M13.5 26l6.5-3.3 6.5 3.3" /></symbol>
+  <symbol id="i-space" viewBox="0 0 24 24"><path d="m3.5 8 8.5-4.6L20.5 8 12 12.5z M3.5 12.5 12 17l8.5-4.5 M3.5 17l8.5 4.5 8.5-4.5"/></symbol>
+  <symbol id="i-object" viewBox="0 0 24 24"><path d="m3.8 7.4 8.2-4.6 8.2 4.6v9.2L12 21.2l-8.2-4.6z M3.8 7.4 12 12l8.2-4.6 M12 12v9.2"/></symbol>
+  <symbol id="i-room" viewBox="0 0 24 24"><path d="M4 4h16v16h-5 M11 20H4V4 M11 4v7h4 M20 13h-4 M8 20v-6" /></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><path d="m3 6 6-2.5 6 2 6-2v14l-6 2-6-2-6 2z M9 3.5v14 M15 5.5v14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13 M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M6.5 17.5l11-11 M7 6.5h10.5V17"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14 M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M9.5 4H4v5.5 M14.5 4H20v5.5 M4 14.5V20h5.5 M14.5 20H20v-5.5"/></symbol>
+  <symbol id="i-label" viewBox="0 0 24 24"><path d="M5 5h8l7 7-8 8-7-7z"/><circle cx="9" cy="9" r="1"/></symbol>
+  <symbol id="i-top" viewBox="0 0 24 24"><path d="M5 5h14v14H5z M12 5v8h7 M8.5 19v-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="5.4"/><path d="m14 14 5 5"/></symbol>
+</svg>
+<a class="skip-link" href="#workspace">跳到工作区</a>
+<aside class="rail" aria-label="项目导航">
+  <div class="brand">
+    <svg class="brand-mark" aria-hidden="true"><use href="#i-court"/></svg>
+    <div class="brand-copy"><strong>姑苏院子</strong><span>住宅模型档案</span></div>
+  </div>
+  <nav class="nav-main" aria-label="模型索引">
+    <button type="button" class="nav-button is-active" data-tab="studio" aria-current="page" title="全屋总览"><svg class="icon"><use href="#i-space"/></svg><span>全屋总览</span></button>
+    <button type="button" class="nav-button" data-tab="rooms" title="空间索引"><svg class="icon"><use href="#i-room"/></svg><span>空间索引</span></button>
+    <button type="button" class="nav-button" data-tab="objects" title="构件与物品"><svg class="icon"><use href="#i-object"/></svg><span>构件与物品</span></button>
+  </nav>
+  <div class="rail-bottom">
+    <div class="rail-label">项目资料</div>
+    <a href="3D土建模型/v18_空间登记/四层逐空间核对.html" target="_blank" rel="noopener" title="平面核对"><svg class="icon"><use href="#i-plan"/></svg><span>平面核对</span><svg class="ext"><use href="#i-out"/></svg></a>
+    <a href="3D土建模型/v18_空间登记/姑苏院子_土建漫游.html" target="_blank" rel="noopener" title="土建漫游"><svg class="icon"><use href="#i-space"/></svg><span>土建漫游</span><svg class="ext"><use href="#i-out"/></svg></a>
+  </div>
+</aside>
+
+<main id="workspace" class="workspace house-overview" tabindex="-1">
+  <header class="workspace-header">
+    <div class="heading-group">
+      <div class="breadcrumbs" aria-label="当前位置"><span>姑苏院子</span><span class="crumb-separator">/</span><span id="context-path">全屋总览</span></div>
+      <h1 id="page-title">全屋模型</h1>
+    </div>
+    <div class="header-actions">
+      <span class="model-version">整屋 <b>v18</b></span>
+      <button type="button" class="primary-btn find-unit" data-action="find"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>查找单元</span></button>
+    </div>
+  </header>
+
+  <section id="studio-page" aria-label="全屋模型总览">
+    <div class="work-grid">
+      <section class="model-stage" aria-label="三维模型视图">
+        <canvas id="viewport" aria-label="三维模型，可拖动旋转、滚轮或双指缩放" tabindex="0">浏览器需要支持 Canvas 才能显示三维模型。</canvas>
+        <div class="stage-head">
+          <div class="stage-heading"><div class="stage-kicker"><span class="model-dot"></span>模型视图</div><h2 id="stage-title">整屋轴测</h2></div>
+          <div class="mode-actions">
+            <button type="button" data-action="plan" aria-pressed="false" title="切换俯视图"><svg class="icon" aria-hidden="true"><use href="#i-top"/></svg><span>俯视</span></button>
+            <button type="button" data-action="labels" aria-pressed="false" title="显示或隐藏空间标签"><svg class="icon" aria-hidden="true"><use href="#i-label"/></svg><span>标签</span></button>
+          </div>
+        </div>
+        <div class="stage-bottom">
+          <div class="floor-panel" aria-label="楼层选择"><button type="button" data-action="all" aria-pressed="true">整屋</button><div id="floor-tabs"></div></div>
+          <div class="view-tools" aria-label="视图缩放">
+            <button type="button" data-action="zoom-out" aria-label="缩小" title="缩小"><svg class="icon"><use href="#i-minus"/></svg></button>
+            <button type="button" data-action="zoom-in" aria-label="放大" title="放大"><svg class="icon"><use href="#i-plus"/></svg></button>
+            <button type="button" data-action="reset" aria-label="复位视角" title="复位视角"><svg class="icon"><use href="#i-fit"/></svg></button>
+          </div>
+        </div>
+      </section>
+      <aside hidden class="inspector" id="inspector" aria-label="单元识别与来源"></aside>
+    </div>
+    <div class="stage-notes"><span id="stage-caption"></span><span class="gesture-hint">拖动旋转<span>·</span>滚动或双指缩放</span></div>
+  </section>
+
+  <section id="library-page" class="library-page" hidden aria-label="资源目录">
+    <div class="library-head" id="lib-heading">
+      <div class="lib-heading-group"><h2 id="lib-title">构件与物品</h2><span class="count" id="lib-count"></span></div>
+      <label class="search-box"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" id="lib-search" placeholder="搜索名称" aria-label="搜索资源"></label>
+    </div>
+    <div id="library-filters" class="library-filters" aria-label="筛选资源"></div>
+    <div id="library-grid" class="library-grid"></div>
+  </section>
+</main>
+<dialog id="dialog" aria-label="查找单元"><div id="dialog-body"></div></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="工作台资源/catalog.js"></script>
+<script src="工作台资源/lift-glass.js"></script>
+<script src="工作台资源/viewport.js"></script>
+<script src="工作台资源/studio.js"></script>
+</body>
+</html>
