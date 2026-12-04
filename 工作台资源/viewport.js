@@ -379,7 +379,7 @@
     let gpu=null;try{gpu=createGpu();}catch(e){ console.info('建筑视窗采用软件渲染',e.message); }
     let state=null, pack, frame=0, dead=false, angle=-.48,pitch=.55, magnification=1,panX=0,panY=0;
     let currentCamera,labels=[],w=0,h=0,activeKey='',modelKey='',lastMeshes;
-    let fade=1,fadeStart=0,autoHouseOrbit=false;
+    let fade=1,fadeStart=0,autoHouseOrbit=false,autoFit=false;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     const pointers=new Map(),listeners=[],zoomMin=.42,zoomMax=5;
     function listen(node,type,fn,opts){node.addEventListener(type,fn,opts);listeners.push(()=>node.removeEventListener(type,fn,opts));}
@@ -388,9 +388,10 @@
     canvas.style.touchAction='none';canvas.style.cursor='grab';
     function home() {
       autoHouseOrbit=state?.mode==='house' && state.view==='orbit';
+      autoFit=(state?.mode==='floor' || state?.mode==='room') && state.view==='orbit';
       angle=state?.mode==='asset' ? (state.asset?.id==='lift' ? Math.PI-.16 : -.43) : -.47;
       pitch=state?.mode==='asset' ? (state.asset?.id==='lift' ? .14 : .48) : state?.mode==='house' ? .55 : .74;
-      if(state?.mode==='room' && state.room?.name==='电梯' && state.selectedId==='lift'){angle=Math.PI-.39;pitch=.19;}
+      if(state?.mode==='room' && state.room?.name==='电梯' && state.selectedId==='lift'){angle=Math.PI-.39;pitch=.19;autoFit=false;}
       if(state?.view==='plan'){ angle=0;pitch=Math.PI/2; }
       magnification=1;panX=0;panY=0;
     }
@@ -402,10 +403,24 @@
         const portrait=clamp((1.35-w/h)/.75,0,1);
         angle=-.36-.66*portrait;pitch=.67-.045*portrait;
       }
-      const axes=basis(angle,pitch), limits=projectedLimits(pack.fits,axes);
-      const sx=limits[3]-limits[0] || 1,sy=limits[4]-limits[1] || 1;
       let reserve=state.mode==='house' && w>430?56:0;
       let side=Math.min(39, w*.052),head=clamp(h*.10,34,61),foot=clamp(h*.10,35,55);
+      const fitted=autoFit && (state.mode==='floor' || state.mode==='room') && state.view==='orbit';
+      if(fitted) {
+        // Floors and rooms fill the stage like the house view: slim margins, with the
+        // three-quarter angle turned (within a readable range) to suit the plan's shape.
+        side=Math.min(14,w*.02);head=clamp(h*.075,26,44);foot=clamp(h*.085,30,46);
+        let best=-Infinity,bestAngle=angle;
+        const steepest=w/h<1 ? -1.14 : -.84;
+        for(let a=-.24;a>=steepest;a-=.03) {
+          const l=projectedLimits(pack.fits,basis(a,pitch));
+          const fit=Math.min((w-side*2)/((l[3]-l[0])||1),(h-head-foot)/((l[4]-l[1])||1))*(1-.05*Math.abs(a+.47));
+          if(fit>best){best=fit;bestAngle=a;}
+        }
+        angle=bestAngle;
+      }
+      const axes=basis(angle,pitch), limits=projectedLimits(pack.fits,axes);
+      const sx=limits[3]-limits[0] || 1,sy=limits[4]-limits[1] || 1;
       if(houseOrbit) {
         // On landscape canvases controls sit in the corners, clear of the upper and lower floors.
         const wide=w>=650 && w/h>=1.35;
@@ -549,7 +564,7 @@
       if(pointers.size===2) {const next=distance();if(pinchDistance>0 && next>0) zoom(next/pinchDistance);pinchDistance=next;return;}
       if(!a.dragged) return;
       if(state.view==='plan' || e.shiftKey || e.buttons===2 || e.buttons===4) {panX+=dx;panY+=dy;}
-      else {autoHouseOrbit=false;angle-=dx*.0067;pitch=clamp(pitch+dy*.005,.045,1.52);}
+      else {autoHouseOrbit=false;autoFit=false;angle-=dx*.0067;pitch=clamp(pitch+dy*.005,.045,1.52);}
       request();
     });
     const end=e=>{
@@ -570,7 +585,7 @@
       else if(e.key==='-')zoom(1/1.2);
       else if(e.key.startsWith('Arrow')){
         const dx=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,dy=e.key==='ArrowUp'?1:e.key==='ArrowDown'?-1:0;
-        if(state?.view==='plan'){panX+=dx*15;panY-=dy*15;}else{autoHouseOrbit=false;angle+=dx*.12;pitch=clamp(pitch+dy*.1,.05,1.52);} request();
+        if(state?.view==='plan'){panX+=dx*15;panY-=dy*15;}else{autoHouseOrbit=false;autoFit=false;angle+=dx*.12;pitch=clamp(pitch+dy*.1,.05,1.52);} request();
       } else return;
       e.preventDefault();
     });

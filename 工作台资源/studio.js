@@ -144,6 +144,7 @@
   function render(){
     const studio=ui.tab==='studio',name=studio?'全屋模型':ui.tab==='rooms'?'空间索引':'构件与物品';
     $('#workspace').classList.toggle('house-overview',studio && ui.mode==='house');
+    $('#workspace').classList.toggle('stage-fill',studio && ui.mode!=='house');
     $('#studio-page').hidden=!studio;$('#library-page').hidden=studio;
     all('[data-tab]').forEach(el=>{const active=el.dataset.tab===ui.tab;el.classList.toggle('is-active',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});
     $('#page-title').textContent=name;$('#context-path').textContent=studio?'全屋总览':name;
