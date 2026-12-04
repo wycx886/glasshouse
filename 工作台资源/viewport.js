@@ -100,7 +100,15 @@
       // In orbit keep glazing and its host masonry together, including heads and lintels.
       // 2F window walls stay whole everywhere; other floors' openings stay whole in floor
       // and room views. The overhead plan still sections these walls to show the layout.
-      const showWindowWall = (mesh.windowFacade===true || (mesh.windowFacade==='detail' && s!=='house')) && scene.view!=='plan';
+      // A whole component cut by the room frame down to a thin strip belongs to the next
+      // space; section it like the walls there so it never stands up as a full-height post.
+      const sliver = Boolean(clipBounds) && [[0,0,2],[2,1,3]].some(([k,lo,hi]) => {
+        const kept=Math.min(frame[k+3],clipBounds[hi])-Math.max(frame[k],clipBounds[lo]);
+        return kept < .25*(frame[k+3]-frame[k]) && kept < .3;
+      });
+      const showWindowWall = (mesh.windowFacade===true || (mesh.windowFacade==='detail' && s!=='house') ||
+        (mesh.windowFacade==='overview' && s!=='room')) &&
+        scene.view!=='plan' && !sliver;
       const structural = !roomUnit && !isLibrary && mesh.mat!=='layout';
       let cap = Infinity;
       if (structural && !mesh.elevator && !showWindowWall) {
