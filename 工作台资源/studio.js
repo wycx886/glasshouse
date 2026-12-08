@@ -99,6 +99,7 @@
       (a.id==='lift'&&local?.name==='电梯'?'<button type="button" class="secondary-btn" data-op="shaft-context" aria-pressed="'+ui.showShaft+'">'+(ui.showShaft?'隐藏原井壁':'显示原井壁')+'</button>':'')+
       (a.hallPreview?'<a class="text-btn" href="'+esc(a.hallPreview)+'">看一楼电梯与楼梯 '+glyph('i-out')+'</a>':'')+
       (a.preview?'<a class="text-btn" href="'+esc(a.preview)+'">电梯专项预览 '+glyph('i-out')+'</a>':'')+
+      (a.alternatives||[]).map(([name,href])=>'<a class="text-btn" href="'+esc(href)+'">备选 · '+esc(name)+' '+glyph('i-out')+'</a>').join('')+
       (locations.length>1?smallTitle('关联空间')+'<div class="item-list">'+locations.map(space=>row('unit-location',space.id,contextLabel(space.id),space.code)).join('')+'</div>':'')+
       '<div class="panel-footer-tools">'+act('room','查看'+esc(r.name),'text-btn',r.id)+'</div>';
   }
