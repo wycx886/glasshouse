@@ -377,7 +377,7 @@
   window.createStudioViewport=function(canvas,callbacks={}) {
     const ctx=canvas.getContext('2d',{alpha:true});
     let gpu=null;try{gpu=createGpu();}catch(e){ console.info('建筑视窗采用软件渲染',e.message); }
-    let state=null, pack, frame=0, dead=false, angle=-.48,pitch=.55, magnification=1,panX=0,panY=0;
+    let state=null, pack, frame=0, dead=false, angle=-.48,pitch=.55,fixedAngle=null, magnification=1,panX=0,panY=0;
     let currentCamera,labels=[],w=0,h=0,activeKey='',modelKey='',lastMeshes;
     let fade=1,fadeStart=0,autoHouseOrbit=false,autoFit=false;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -392,6 +392,9 @@
       angle=state?.mode==='asset' ? (state.asset?.id==='lift' ? Math.PI-.16 : -.43) : -.47;
       pitch=state?.mode==='asset' ? (state.asset?.id==='lift' ? .14 : .48) : state?.mode==='house' ? .55 : .74;
       if(state?.mode==='room' && state.room?.name==='电梯' && state.selectedId==='lift'){angle=Math.PI-.39;pitch=.19;autoFit=false;}
+      // Units and rooms whose face is hidden from the default side open at their own angle.
+      fixedAngle=state?.view!=='plan' && !state?.selectedId ? (state?.mode==='asset' ? state.asset?.angle : state?.mode==='room' ? state.room?.angle : null) : null;
+      if(fixedAngle!=null) angle=fixedAngle;
       if(state?.view==='plan'){ angle=0;pitch=Math.PI/2; }
       magnification=1;panX=0;panY=0;
     }
@@ -412,12 +415,12 @@
         side=Math.min(14,w*.02);head=clamp(h*.075,26,44);foot=clamp(h*.085,30,46);
         let best=-Infinity,bestAngle=angle;
         const steepest=w/h<1 ? -1.14 : -.84;
-        for(let a=-.24;a>=steepest;a-=.03) {
+        for(let a=-.24;a>=steepest && fixedAngle==null;a-=.03) {
           const l=projectedLimits(pack.fits,basis(a,pitch));
           const fit=Math.min((w-side*2)/((l[3]-l[0])||1),(h-head-foot)/((l[4]-l[1])||1))*(1-.05*Math.abs(a+.47));
           if(fit>best){best=fit;bestAngle=a;}
         }
-        angle=bestAngle;
+        if(fixedAngle==null) angle=bestAngle;
       }
       const axes=basis(angle,pitch), limits=projectedLimits(pack.fits,axes);
       const sx=limits[3]-limits[0] || 1,sy=limits[4]-limits[1] || 1;
