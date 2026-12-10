@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#1d302a">
+  <meta name="theme-color" content="#262d31">
   <title>Glasshouse · 全屋模型</title>
   <link rel="stylesheet" href="工作台资源/studio.css">
 </head>
@@ -64,8 +64,11 @@
             <button type="button" data-action="labels" aria-pressed="false" title="显示或隐藏空间标签"><svg class="icon" aria-hidden="true"><use href="#i-label"/></svg><span>标签</span></button>
           </div>
         </div>
+        <nav class="level-ladder" aria-label="楼层与标高">
+          <button type="button" class="level level-all" data-action="all" aria-pressed="true"><span class="level-id">整屋</span><span class="level-z">四层</span></button>
+          <div id="floor-tabs" class="level-list"></div>
+        </nav>
         <div class="stage-bottom">
-          <div class="floor-panel" aria-label="楼层选择"><button type="button" data-action="all" aria-pressed="true">整屋</button><div id="floor-tabs"></div></div>
           <div class="view-tools" aria-label="视图缩放">
             <button type="button" data-action="zoom-out" aria-label="缩小" title="缩小"><svg class="icon"><use href="#i-minus"/></svg></button>
             <button type="button" data-action="zoom-in" aria-label="放大" title="放大"><svg class="icon"><use href="#i-plus"/></svg></button>

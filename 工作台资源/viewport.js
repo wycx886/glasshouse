@@ -430,9 +430,17 @@
         side=9;reserve=w>=490?40:13;
         head=wide?20:55;foot=wide?25:50;
       }
-      const scale=Math.min((w-side*2-reserve)/sx,(h-head-foot)/sy)*magnification;
+      // Keep the model clear of the floor ladder: a vertical ladder takes a left column,
+      // the phone's horizontal strip takes the foot.
+      let left=0;
+      const ladder=canvas.parentElement?.querySelector('.level-ladder');
+      if(ladder && ladder.offsetParent && state.view!=='plan') {
+        const lw=ladder.offsetWidth,lh=ladder.offsetHeight,inset=ladder.offsetLeft;
+        if(lh>lw) left=Math.max(0,lw+inset+6-side); else foot=Math.max(foot,lh+(h-ladder.offsetTop-lh)+8);
+      }
+      const scale=Math.min((w-side*2-reserve-left)/sx,(h-head-foot)/sy)*magnification;
       const xCenter=(limits[0]+limits[3])/2,yCenter=(limits[1]+limits[4])/2,zCenter=(limits[2]+limits[5])/2;
-      const cx=(w-reserve)/2+panX,cy=(h+head-foot)/2+panY;
+      const cx=left+(w-reserve-left)/2+panX,cy=(h+head-foot)/2+panY;
       const x=2*scale/w,y=2*scale/h,z=-1/((limits[5]-limits[2])*.52+.4);
       const proj=point=>[cx+(dot(point,axes[0])-xCenter)*scale,cy-(dot(point,axes[1])-yCenter)*scale,dot(point,axes[2])];
       return {matrix:matrix(axes,x,y,z,cx*2/w-1-xCenter*x,1-cy*2/h-yCenter*y,-zCenter*z),proj,axes,scale,cx,cy,xCenter,yCenter};
@@ -445,8 +453,8 @@
       const rad=Math.atan2(end[1]-a[1],end[0]-a[0]);
       ctx.save();ctx.translate(p[0]+4,p[1]+3);ctx.rotate(rad);
       ctx.scale(Math.max(25,long*cam.scale*.64),Math.max(8,Math.min(short*cam.scale*.83,h*.26)));
-      const grad=ctx.createRadialGradient(0,0,.07,0,0,1);grad.addColorStop(0,'rgba(83,88,68,.21)');
-      grad.addColorStop(.45,'rgba(95,98,75,.125)');grad.addColorStop(1,'rgba(104,109,84,0)');
+      const grad=ctx.createRadialGradient(0,0,.07,0,0,1);grad.addColorStop(0,'rgba(70,82,86,.21)');
+      grad.addColorStop(.45,'rgba(78,92,95,.125)');grad.addColorStop(1,'rgba(87,102,106,0)');
       ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore();
     }
     function selectedFootprint(cam) {
@@ -454,24 +462,24 @@
       const roomMode=state.mode==='room', ox=.045, oy=.045;
       const points=[[b[0]-ox,b[1]+.018,b[2]-oy],[b[3]+ox,b[1]+.018,b[2]-oy],[b[3]+ox,b[1]+.018,b[5]+oy],[b[0]-ox,b[1]+.018,b[5]+oy]].map(cam.proj);
       ctx.save();ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
-      ctx.setLineDash(roomMode?[4,3]:[]);ctx.strokeStyle='#536246';ctx.lineWidth=roomMode?1.5:1;ctx.stroke();ctx.setLineDash([]);
-      for(const p of points) {ctx.fillStyle='#f2f1df';ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);ctx.strokeRect(p[0]-1.6,p[1]-1.6,3.2,3.2);}
+      ctx.setLineDash(roomMode?[4,3]:[]);ctx.strokeStyle='#4a5a5f';ctx.lineWidth=roomMode?1.5:1;ctx.stroke();ctx.setLineDash([]);
+      for(const p of points) {ctx.fillStyle='#e5ebec';ctx.fillRect(p[0]-1.6,p[1]-1.6,3.2,3.2);ctx.strokeRect(p[0]-1.6,p[1]-1.6,3.2,3.2);}
       ctx.restore();
     }
     function annotate(cam) {
       labels=[];
       if(state.mode==='house') {
         if(!state.showLabels) return;
-        ctx.save();ctx.font='500 11px ui-monospace, SFMono-Regular, Menlo, monospace';ctx.textBaseline='middle';
+        ctx.save();ctx.font='600 11px "Avenir Next", Avenir, "Segoe UI", sans-serif';ctx.textBaseline='middle';
         for(const floor of LEVELS.slice().reverse()) {
           const b=pack.floors[floor];if(!b)continue;
           const centerZ=(b[2]+b[5])/2, anchor=cam.proj([b[3],b[1]+.08,centerZ]);
           const x=clamp(anchor[0]+(w>490?40:15),20,w-31),y=clamp(anchor[1]-3,18,h-20);
-          ctx.strokeStyle='rgba(92,102,85,.52)';ctx.lineWidth=.8;
+          ctx.strokeStyle='rgba(87,97,100,.52)';ctx.lineWidth=.8;
           ctx.beginPath();ctx.moveTo(anchor[0],anchor[1]);ctx.lineTo(x-5,y);ctx.stroke();
-          ctx.fillStyle='#57634f';ctx.beginPath();ctx.arc(anchor[0],anchor[1],1.6,0,Math.PI*2);ctx.fill();
-          ctx.fillStyle='rgba(235,237,226,.86)';ctx.fillRect(x-1,y-7,23,14);
-          ctx.fillStyle='#485744';ctx.fillText(floor,x+1,y);
+          ctx.fillStyle='#525e60';ctx.beginPath();ctx.arc(anchor[0],anchor[1],1.6,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='rgba(228,234,235,.86)';ctx.fillRect(x-1,y-7,23,14);
+          ctx.fillStyle='#465255';ctx.fillText(floor,x+1,y);
           labels.push({x:x-5,y:y-10,w:35,h:20,floor});
         }
         ctx.restore();return;
@@ -494,11 +502,11 @@
         const choices=[p[1]-14,p[1]-34,p[1]+9,p[1]-54,p[1]+29,p[1]+49];
         const y=choices.find(v=>v>5 && v<h-hLabel-5 && labels.every(r=>x+wLabel<r.x-2 || x>r.x+r.w+2 || v+hLabel<r.y-2 || v>r.y+r.h+2));
         if(y===undefined) continue;
-        if(Math.abs(y+9-p[1])>15){ctx.strokeStyle='#7c88718f';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(x+wLabel/2,y+9);ctx.stroke();}
+        if(Math.abs(y+9-p[1])>15){ctx.strokeStyle='#7482858f';ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(x+wLabel/2,y+9);ctx.stroke();}
         const selected=inRoom && item.id===state.selectedId;
-        ctx.fillStyle=selected?'#53634e':'rgba(248,248,237,.95)';ctx.strokeStyle=selected?'#40523d':'rgba(83,100,75,.4)';ctx.lineWidth=.7;
+        ctx.fillStyle=selected?'#2e5a56':'rgba(240,244,244,.95)';ctx.strokeStyle=selected?'#264c48':'rgba(78,93,97,.4)';ctx.lineWidth=.7;
         ctx.beginPath();ctx.roundRect(x,y,wLabel,hLabel,3);ctx.fill();ctx.stroke();
-        ctx.fillStyle=selected?'#fbf9ea':'#3f503a';ctx.fillText(text,x+6,y+hLabel/2);
+        ctx.fillStyle=selected?'#f8f9f8':'#232a2e';ctx.fillText(text,x+6,y+hLabel/2);
         labels.push({x,y,w:wLabel,h:hLabel,id:item.id,unit:inRoom});
       }ctx.restore();
     }

@@ -114,7 +114,9 @@
     const houseTitle=ui.view==='plan'?'整屋俯视剖面':'整屋轴测';
     $('#stage-title').textContent=ui.mode==='house'?houseTitle:ui.mode==='floor'?f.name:ui.mode==='room'?r.name:a.name;
     $('#stage-caption').textContent=ui.mode==='house'?'四层分解 · 一楼楼面 ±0.00 m':ui.mode==='floor'?f.id+' · 楼面 '+fixedHeight(f.z):ui.mode==='room'?(active?active.code+' · '+active.name+' · 原位':r.code+' · '+f.name):a.code+' · 单体查看';
-    $('#floor-tabs').innerHTML=floorOrder.map(id=>'<button type="button" data-op="floor" data-key="'+id+'" class="floor-tab" aria-pressed="'+(['floor','room'].includes(ui.mode)&&ui.floor===id)+'">'+id+'</button>').join('');
+    // Floors read like a building section: level marker, floor, finished-floor elevation.
+    const level=z=>(z>0?'+':z<0?'−':'±')+Math.abs(z).toFixed(2);
+    $('#floor-tabs').innerHTML=floorOrder.map(id=>{const fl=floors.get(id);return '<button type="button" data-op="floor" data-key="'+id+'" class="level'+(fl.z===0?' is-datum':'')+'" aria-pressed="'+(['floor','room'].includes(ui.mode)&&ui.floor===id)+'" aria-label="'+esc(fl.name+'，楼面 '+level(fl.z)+' 米')+'"><span class="level-mark" aria-hidden="true"></span><span class="level-id">'+id+'</span><span class="level-name">'+esc(fl.name)+'</span><span class="level-z">'+level(fl.z)+'</span></button>';}).join('');
     $('[data-action=all]').setAttribute('aria-pressed',String(ui.mode==='house'));
     const planButton=$('[data-action=plan]');
     const planLabel=ui.mode==='asset'?'俯视':'俯视剖面';
