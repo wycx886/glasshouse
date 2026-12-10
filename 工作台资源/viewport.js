@@ -92,6 +92,9 @@
       const s=scene.mode;
       if(s==='room' && scene.room?.name==='电梯' && scene.selectedId==='lift' &&
          !scene.showShaft && mesh.mat==='core' && mesh.name.startsWith('井壁')) return;
+      // Owner toggles: furniture/fixtures and the designer layer, and proposed (拟建) work.
+      if(scene.showLayout===false && mesh.mat==='layout' && !isLibrary && !(unitId && unitId===scene.selectedId)) return;
+      if(scene.showPlanned===false && (mesh.mat==='planned' || mesh.planned) && !isLibrary) return;
       // A bordering door or window may be indexed by both adjacent rooms. Show the
       // whole original component at its true position within each room detail.
       const roomUnit=s==='room' && Boolean(unitId);
@@ -491,7 +494,7 @@
         const item=pack.units.get(id);
         const p=cam.proj([(b[0]+b[3])/2,b[4],(b[2]+b[5])/2]);
         return {item,p};
-      }) : state.rooms.filter(r=>r.floor===floor).map(item=>({
+      }) : state.rooms.filter(r=>r.floor===floor && !(state.showPlanned===false && r.planned)).map(item=>({
         item,p:cam.proj([item.x,pack.elevations[floor]+.22,item.y])
       }));
       candidates.sort((a,b)=>Number(b.item.id===state.selectedId)-Number(a.item.id===state.selectedId) || a.p[1]-b.p[1]);
@@ -605,7 +608,7 @@
       state={rooms:[],assets:[],meshes:[],showLabels:true,view:'orbit',...next};
       const key=[state.mode,state.mode==='room'?state.room?.id:'',state.mode==='asset'?state.asset?.id:'',state.mode==='floor'?state.floor:'',state.view].join('|');
       if(key!==activeKey){activeKey=key;home(); if(!reduced.matches){fadeStart=performance.now();fade=.65;}}
-      const fp=key+'|'+(state.selectedId||'')+'|'+Boolean(state.showShaft);
+      const fp=key+'|'+(state.selectedId||'')+'|'+Boolean(state.showShaft)+'|'+(state.showLayout!==false)+'|'+(state.showPlanned!==false);
       if(fp!==modelKey || lastMeshes!==state.meshes) {
         modelKey=fp;lastMeshes=state.meshes;pack=buildGeometry(state);
         if(gpu && !gpu.lost()) gpu.geometry(pack);

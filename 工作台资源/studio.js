@@ -21,7 +21,7 @@
   const panel=(over,title,description='')=>'<div class="inspector-head"><div class="section-kicker">'+esc(over)+'</div><h2 class="panel-title">'+esc(title)+'</h2>'+(description?'<p class="panel-sub">'+esc(description)+'</p>':'')+'</div>';
   const roomByCode=new Map(data.rooms.map(r=>[r.code,r]));
   const unitByCode=new Map(data.assets.map(a=>[a.code,a]));
-  const ui={tab:'studio',mode:'house',floor:'1F',roomId:null,unitId:null,selectedId:null,view:'orbit',labels:true,showShaft:false,filter:'all',query:''};
+  const ui={tab:'studio',mode:'house',floor:'1F',roomId:null,unitId:null,selectedId:null,view:'orbit',labels:true,layout:true,planned:true,showShaft:false,filter:'all',query:''};
   const em=s=>'<span class="unit-code">'+esc(s)+'</span>';
   const row=(op,id,name,meta,head='i-room')=>'<button type="button" class="item-row" data-op="'+op+'" data-key="'+esc(id)+'"><span class="row-symbol">'+glyph(head)+'</span><span class="row-text"><strong>'+esc(name)+'</strong><small>'+esc(meta)+'</small></span>'+glyph('i-arrow')+'</button>';
   function reference(o,isRoom,locationRoom){
@@ -44,7 +44,7 @@
     }
     if(ok){notify('已复制 '+text);return;}
     $('#dialog-body').innerHTML='<div class="dialog-head"><h2>沟通标记</h2>'+act('close-dialog','关闭','text-btn')+'</div><input id="copy-field" readonly aria-label="可复制的标记" value="'+esc(text)+'">';
-    dialog.setAttribute('aria-label','复制沟通标记');dialog.showModal();$('#copy-field').select();
+    dialog.classList.remove('is-wide');dialog.setAttribute('aria-label','复制沟通标记');dialog.showModal();$('#copy-field').select();
   }
   function go(path){
     if(dialog.open)dialog.close();
@@ -97,7 +97,7 @@
       '<div class="action-row">'+(local?act('object','单独看此单元 '+glyph('i-out'),'secondary-btn',a.id):
         act('locate','在原位查看 '+glyph('i-out'),'secondary-btn',a.id))+'</div>'+
       (a.id==='lift'&&local?.name==='电梯'?'<button type="button" class="secondary-btn" data-op="shaft-context" aria-pressed="'+ui.showShaft+'">'+(ui.showShaft?'隐藏原井壁':'显示原井壁')+'</button>':'')+
-      (a.hallPreview?'<a class="text-btn" href="'+esc(a.hallPreview)+'">看一楼电梯与楼梯 '+glyph('i-out')+'</a>':'')+
+      (a.hallImages?'<button type="button" class="text-btn" data-op="hall" data-key="0">'+glyph('i-photo')+'看一楼梯厅效果图</button>':'')+
       (a.preview?'<a class="text-btn" href="'+esc(a.preview)+'">电梯专项预览 '+glyph('i-out')+'</a>':'')+
       (a.alternatives||[]).map(([name,href])=>'<a class="text-btn" href="'+esc(href)+'">备选 · '+esc(name)+' '+glyph('i-out')+'</a>').join('')+
       (locations.length>1?smallTitle('关联空间')+'<div class="item-list">'+locations.map(space=>row('unit-location',space.id,contextLabel(space.id),space.code)).join('')+'</div>':'')+
@@ -123,9 +123,10 @@
     planButton.querySelector('span').textContent=planLabel;
     planButton.title=ui.view==='plan'?'返回轴测':planLabel;
     planButton.setAttribute('aria-pressed',String(ui.view==='plan'));
+    for(const key of ['layout','planned']){const b=$('[data-action='+key+']');b.setAttribute('aria-pressed',String(ui[key]));b.disabled=ui.mode==='asset';}
     const labelBtn=$('[data-action=labels]');labelBtn.setAttribute('aria-pressed',String(ui.labels));labelBtn.disabled=ui.mode==='asset';
     $('.model-stage').classList.toggle('lift-material-view',a?.id==='lift'||active?.id==='lift');
-    viewport.setScene({mode:ui.mode,floor:ui.floor,room:r||null,asset:a||null,selectedId:ui.selectedId,rooms:data.rooms,assets:data.assets,meshes:data.meshes,showLabels:ui.labels,showShaft:ui.showShaft,view:ui.view});
+    viewport.setScene({mode:ui.mode,floor:ui.floor,room:r||null,asset:a||null,selectedId:ui.selectedId,rooms:data.rooms,assets:data.assets,meshes:data.meshes,showLabels:ui.labels,showShaft:ui.showShaft,showLayout:ui.layout,showPlanned:ui.planned,view:ui.view});
     const inspector=$('#inspector');
     inspector.hidden=ui.mode==='house';
     inspector.innerHTML=inspector.hidden?'':ui.mode==='floor'?inspectFloor():ui.mode==='asset'?inspectUnit(a,null):active?inspectUnit(active,r):inspectRoom(r);
@@ -162,8 +163,16 @@
     }).join('');
     $('#search-results').innerHTML=count?html:'<p class="empty-state">没有找到相关名称或编号。</p>';
   }
+  // Hall renders open in the page's own dialog, one tab per camera.
+  function openHall(index){
+    const shots=units.get('lift')?.hallImages||[];const shot=shots[index];if(!shot)return;
+    $('#dialog-body').innerHTML='<div class="dialog-head"><h2>一楼梯厅效果图</h2>'+act('close-dialog','关闭','text-btn')+'</div>'+
+      '<div class="hall-tabs" role="group" aria-label="切换效果图">'+shots.map(([label],i)=>'<button type="button" class="filter-chip" data-op="hall" data-key="'+i+'" aria-pressed="'+(i===index)+'">'+esc(label)+'</button>').join('')+'</div>'+
+      '<figure class="hall-figure"><img src="'+esc(shot[1])+'" alt="'+esc('一楼梯厅 · '+shot[0])+'"><figcaption>'+esc(shot[2])+'</figcaption></figure>';
+    dialog.classList.add('is-wide');dialog.setAttribute('aria-label','一楼梯厅效果图');if(!dialog.open)dialog.showModal();
+  }
   function openFind(){
-    const body=$('#dialog-body');body.innerHTML='<div class="dialog-head"><h2>查找单元</h2>'+act('close-dialog','关闭','text-btn')+'</div><label class="search-box">'+glyph('i-search')+'<input type="search" id="finder" placeholder="输入名称、楼层或沟通编号" aria-label="查找名称或沟通编号"></label><div id="search-results" class="finder-results"></div>';dialog.setAttribute('aria-label','查找单元');dialog.showModal();searchAll('');$('#finder').focus();
+    dialog.classList.remove('is-wide');const body=$('#dialog-body');body.innerHTML='<div class="dialog-head"><h2>查找单元</h2>'+act('close-dialog','关闭','text-btn')+'</div><label class="search-box">'+glyph('i-search')+'<input type="search" id="finder" placeholder="输入名称、楼层或沟通编号" aria-label="查找名称或沟通编号"></label><div id="search-results" class="finder-results"></div>';dialog.setAttribute('aria-label','查找单元');dialog.showModal();searchAll('');$('#finder').focus();
   }
   document.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
@@ -187,6 +196,9 @@
       case 'reset':return viewport.reset();
       case 'labels':ui.labels=!ui.labels;return renderModel();
       case 'plan':ui.view=ui.view==='plan'?'orbit':'plan';return renderModel();
+      case 'layout':ui.layout=!ui.layout;notify(ui.layout?'已显示家具与设计方案布置':'已隐藏家具与设计方案布置');return renderModel();
+      case 'planned':ui.planned=!ui.planned;notify(ui.planned?'已显示拟建部分':'已隐藏拟建部分');return renderModel();
+      case 'hall':return openHall(Number(key)||0);
     }
   });
   document.addEventListener('input',e=>{if(e.target.id==='finder')searchAll(e.target.value);if(e.target.id==='lib-search'){ui.query=e.target.value;renderLibrary();}});

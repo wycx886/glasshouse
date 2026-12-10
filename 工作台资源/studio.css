@@ -395,3 +395,15 @@ dialog[open] {animation:dialog-in .18s ease-out}
   .view-tools button:not([data-action=reset]) {display:none}
 }
 @media (pointer:coarse) {.level {min-height:32px}}
+
+/* Hall renders: a wide dialog with one tab per camera. */
+dialog.is-wide {width:min(1040px,calc(100vw - 34px));max-height:min(92dvh,900px)}
+.hall-tabs {display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.hall-figure {margin:0}
+.hall-figure img {display:block;width:100%;max-height:min(66dvh,620px);object-fit:contain;background:#e4e9e8;border:1px solid var(--hair);border-radius:4px}
+.hall-figure figcaption {margin-top:9px;color:var(--mute);font-size:12px;line-height:1.7;max-width:68ch}
+.inspector .text-btn .icon {width:14px;height:14px}
+@media (max-width:680px) {
+  .mode-actions button>span {display:none}
+  .mode-actions button {padding:5px 7px}
+}
