@@ -38,7 +38,7 @@ button,select,input {min-width:0}
 .brand {display:flex;align-items:center;gap:12px;padding:0 8px}
 .brand-mark {width:35px;height:40px;stroke:#dcc6a2;stroke-width:1.35}
 .brand-copy {display:grid;gap:3px;white-space:nowrap}
-.brand-copy strong {font:600 24px/1.2 var(--serif);letter-spacing:.06em}
+.brand-copy strong {font:600 21px/1.2 var(--serif);letter-spacing:.01em}
 .brand-copy span {font-size:10px;color:#c4ccbd;letter-spacing:.16em}
 .nav-main {display:grid;gap:6px;margin-top:58px}
 .nav-button,.rail-bottom a {text-align:left;display:flex;align-items:center;gap:12px;color:#c4cec1;white-space:nowrap;font-weight:450}
@@ -201,7 +201,7 @@ dialog[open] {animation:dialog-in .18s ease-out}
   .rail {padding-inline:10px}
   .brand {gap:7px;padding-inline:4px}
   .brand-mark {width:29px;height:33px}
-  .brand-copy strong {font-size:21px}
+  .brand-copy strong {font-size:18px}
   .brand-copy span {font-size:9px}
   .work-grid {grid-template-columns:minmax(0,1fr) 218px;gap:14px}
   .stage-notes {margin-right:232px}
