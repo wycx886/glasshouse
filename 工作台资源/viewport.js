@@ -11,6 +11,21 @@
     paving: [209, 196, 168], yard: [191, 195, 159], gatecap: [96, 105, 92],
     gateblack: [80, 84, 74], gateleaf: [146, 103, 84], gatered: [160, 110, 88]
   };
+  // The v20 export carries Blender's finish swatches, including in isolated units.
+  const finishes = new Map([
+    ['190,142,88',1], ['62,48,41',2], ['238,236,230',3], ['201,184,160',4],
+    ['224,214,198',5], ['226,221,210',5], ['84,88,92',5], ['168,156,138',5],
+    ['178,142,86',6], ['240,230,208',7], ['255,222,166',7], ['238,110,40',8],
+    ['229,221,206',9], ['214,205,188',9], ['126,112,100',10]
+  ]);
+  function finishFor(mesh) {
+    if(mesh.elevator || mesh.mat==='glass') return 0;
+    if(mesh.name?.startsWith('设计·')) {
+      if(/石材(背景)?纹理$/.test(mesh.name)) return -1;
+      return finishes.get(mesh.tint?.join(',')) || 0;
+    }
+    return ['wall','whitewash','slab','stair','paving'].includes(mesh.mat) ? 9 : 0;
+  }
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
   const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
@@ -135,8 +150,12 @@
       const clearPane=isGlass && Boolean(mesh.elevator);
       const whiteFrame=mesh.elevator && mesh.mat==='frame' && Math.min(...rgb)>210;
       const selected=unitId && scene.selectedId===unitId && !mesh.elevator;
+      const finish=scene.view==='plan'?0:finishFor(mesh);
+      if(finish===9 && mesh.name.endsWith('壁炉墙·护墙板')) {
+        pack.hearth=[(frame[0]+frame[3])/2+o[0],frame[1]+o[1],frame[2]+o[2]];
+      }
       const edges=new Map();
-      const silhouette=(!mesh.elevator || s==='asset') && verts.length<180 && !isGlass;
+      const silhouette=finish>=0 && (!mesh.elevator || s==='asset') && verts.length<180 && !isGlass;
       const bbox=freshBounds();
       const target=isGlass?pack.glass:pack.solids;
       for(const face of mesh.faces) {
@@ -159,7 +178,7 @@
           for(let j=1;j<poly.length-1;j++) {
             const triangle=[poly[0],poly[j],poly[j+1]];
             for(const p of triangle) grow(bbox,p);
-            target.push({p:triangle,c:color,id:unitId,glassNormal:clearPane?n:null});
+            target.push({p:triangle,c:color,finish,n,id:unitId,glassNormal:clearPane?n:null});
           }
           if(silhouette) {
             for(let j=0;j<poly.length;j++) {
@@ -229,17 +248,118 @@
       'attribute vec3 p; uniform mat4 m; void main(){gl_Position=m*vec4(p,1.);}',
       'precision '+precision+' float; void main(){float z=gl_FragCoord.z;gl_FragColor=vec4(floor(z*255.)/255.,fract(z*255.),0.,1.);}'
     );
-    const mainProgram=program(
-      'attribute vec3 p; attribute vec3 col; uniform mat4 m; uniform mat4 sun; varying vec3 c; varying vec3 uvw; void main(){gl_Position=m*vec4(p,1.);uvw=(sun*vec4(p,1.)).xyz*.5+.5;c=col;}',
-      'precision '+precision+' float; varying vec3 c; varying vec3 uvw; uniform sampler2D shadow; uniform float alpha;uniform float texel; uniform float line;'+
-      'uniform bool liftPane; uniform vec3 viewDir;'+liftGlass.shader+
-      'void main(){if(liftPane){gl_FragColor=liftReflection(dot(c,viewDir));return;}float light=0.; for(int i=-1;i<=1;i++){for(int j=-1;j<=1;j++){vec2 s=texture2D(shadow,uvw.xy+vec2(float(i),float(j))*texel).rg;light+=step(uvw.z-.0023,s.r+s.g/255.);}}'+
-      'vec3 color=c*(.81+.19*light/9.);color=mix(color,vec3(.24,.27,.22),line);gl_FragColor=vec4(color,alpha);}'
+    // World-space texture coordinates stay fixed while panning and orbiting.
+    const mainProgram=program(`
+      attribute vec3 p, col;
+      attribute vec4 surface;
+      uniform mat4 m, sun;
+      varying vec3 c, uvw, pos;
+      varying vec4 mat;
+      void main(){
+        gl_Position=m*vec4(p,1.);
+        uvw=(sun*vec4(p,1.)).xyz*.5+.5;
+        pos=p; mat=surface; c=col;
+      }`,`
+      precision ${precision} float;
+      varying vec3 c, uvw, pos;
+      varying vec4 mat;
+      uniform sampler2D shadow;
+      uniform float alpha, texel, line;
+      uniform bool liftPane;
+      uniform vec3 viewDir, hearth;
+      ${liftGlass.shader}
+      float hash(vec2 p){
+        vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
+        a+=dot(a,a.yzx+33.33);
+        return fract((a.x+a.y)*a.z);
+      }
+      float noise2(vec2 p){
+        vec2 i=floor(p), f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+                   mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+      }
+      float cloud(vec2 q){
+        return .55*noise2(q)+.27*noise2(q*2.3)+.13*noise2(q*5.7)+.05*noise2(q*14.);
+      }
+      vec3 finishColor(){
+        float kind=mat.w;
+        vec3 n=mat.xyz, a=abs(n);
+        vec2 q=a.y>.7 ? pos.xz : (a.x>a.z ? pos.zy : pos.xy);
+        float rim=1.-min(1.,abs(dot(n,viewDir)));
+        float grain=hash(floor(q*680.))-.5;
+        if(kind<.5) return c;
+        if(kind<2.5){
+          bool oak=kind<1.5;
+          vec2 board=q/vec2(.18,1.35);
+          board.y+=hash(vec2(floor(board.x),7.));
+          float seed=hash(floor(board));
+          float u=q.x+seed*.8+.038*noise2(q*vec2(4.,1.6));
+          float fiber=cloud(vec2(u*91.,q.y*3.));
+          float tone=.98+.33*(fiber-.5)+.045*grain;
+          if(oak){
+            vec2 edge=abs(fract(board)-.5)*vec2(.18,1.35);
+            tone+=.15*(seed-.5)-.17*smoothstep(-.004,0.,max(edge.x-.09,edge.y-.675));
+          }
+          return c*tone*(oak?vec3(1.02,1.09,1.24):vec3(1.18,1.08,1.02))+.07*rim*rim;
+        }
+        if(kind<4.5){
+          // Broken quartz veins on the feature slab, quieter veining on Carrara.
+          float field=cloud(q*2.4+cloud(q*5.)*.65);
+          float d=abs(field-.48+.085*sin(q.y*5.+q.x*3.));
+          float vein=1.-smoothstep(.002,.019,d);
+          float band=1.-smoothstep(.012,.095,d);
+          vec3 base=c;
+          if(kind>3.5){
+            base=vec3(.93,.885,.82)*(clamp(c.r/.74,.84,1.06));
+            base-=vec3(.28,.31,.32)*band*(.35+noise2(q*15.));
+            base-=vec3(.27,.25,.23)*vein;
+          }else base*=1.+.12*(field-.5)-.09*vein-.06*band;
+          return base+.025*grain+.085*rim*rim;
+        }
+        if(kind<5.5) return c*(.99+.105*grain+.06*(noise2(q*48.)-.5))+.09*rim*rim;
+        if(kind<6.5){
+          vec3 r=reflect(-viewDir,n);
+          float shine=pow(max(0.,1.-abs(r.y-.24)),10.);
+          return c*(.76+.41*abs(r.y))+vec3(.55,.44,.28)*(shine+.45*rim);
+        }
+        if(kind<7.5) return vec3(1.,.945,.79);
+        if(kind<8.5){
+          float heat=cloud(q*vec2(21.,5.))+.42-(pos.y-hearth.y)*2.24-abs(pos.x-hearth.x)*.54;
+          return mix(vec3(.068,.061,.061),vec3(1.,.41,.055),smoothstep(.17,.46,heat))
+                 +vec3(.2,.53,.32)*smoothstep(.49,.81,heat);
+        }
+        if(kind<9.5) return c*vec3(1.036,1.035,1.06)*(.995+.034*grain+.047*(noise2(q*3.)-.5));
+        vec2 tile=abs(fract(q/.6)-.5);
+        return c*(.96+.11*noise2(q*8.)-.24*smoothstep(.491,.5,max(tile.x,tile.y)));
+      }
+      void main(){
+        if(liftPane){gl_FragColor=liftReflection(dot(c,viewDir));return;}
+        if(line>.5){gl_FragColor=vec4(.21,.19,.17,alpha);return;}
+        float light=0.;
+        for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){
+          vec2 s=texture2D(shadow,uvw.xy+vec2(float(i),float(j))*texel).rg;
+          light+=step(uvw.z-.0023,s.r+s.g/255.);
+        }
+        vec3 color=finishColor();
+        if(mat.w<6.5 || mat.w>8.5) color*=mix(vec3(.82,.815,.82),vec3(1.04,1.02,.99),light/9.);
+        vec3 v=pos-hearth;
+        vec3 lamp=vec3(abs(v.x)-1.44,(v.y-2.95)*.54,v.z+.09);
+        vec3 fire=v-vec3(0.,.25,-.26);
+        // Warm bounce from the double-height opening on the fireplace wall.
+        if(mat.w>0.5 && (mat.w<6.5 || mat.w>8.5)){
+          color*=1.+.19*exp(-.19*v.z*v.z-.044*v.x*v.x);
+        }
+        color+=vec3(.31,.193,.063)*exp(-6.*dot(lamp,lamp))
+              +vec3(.32,.105,.02)*exp(-4.*dot(fire,fire));
+        gl_FragColor=vec4(color,alpha);
+      }`
     );
     const lookup=(p,n)=>Object.fromEntries(n.map(k=>[k,gl.getUniformLocation(p,k)]));
-    const u=lookup(mainProgram,['m','sun','alpha','shadow','texel','line','liftPane','viewDir']);
+    const u=lookup(mainProgram,['m','sun','alpha','shadow','texel','line','liftPane','viewDir','hearth']);
     const s=lookup(shadowProgram,['m']);
     const mp=gl.getAttribLocation(mainProgram,'p'),mc=gl.getAttribLocation(mainProgram,'col'),sp=gl.getAttribLocation(shadowProgram,'p');
+    const surface=gl.getAttribLocation(mainProgram,'surface');
     const solid=gl.createBuffer(), glass=gl.createBuffer(), clearGlass=gl.createBuffer(), line=gl.createBuffer();
     const shadow=gl.createTexture(), fbo=gl.createFramebuffer(), depth=gl.createRenderbuffer();
     const resolution=Math.min(1536,gl.getParameter(gl.MAX_TEXTURE_SIZE),gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
@@ -255,28 +375,34 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     let solidCount=0,glassCount=0,clearCount=0,lineCount=0,sun;
     function upload(buffer,faces) {
-      const values=new Float32Array(faces.length*18);
+      const values=new Float32Array(faces.length*30);
       let i=0;
       for(const t of faces) for(const p of t.p) {
         values[i++]=p[0];values[i++]=p[1];values[i++]=p[2];
         if(t.glassNormal){values.set(t.glassNormal,i);i+=3;}
         else {values[i++]=t.c[0]/255;values[i++]=t.c[1]/255;values[i++]=t.c[2]/255;}
+        values.set(t.n,i);i+=3;values[i++]=t.finish;
       }
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,values,gl.STATIC_DRAW);
-      return values.length/6;
+      return values.length/10;
     }
     function bind(buffer,loc,colors) {
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,0);
-      if(colors) { gl.enableVertexAttribArray(mc);gl.vertexAttribPointer(mc,3,gl.FLOAT,false,24,12); }
+      gl.vertexAttribPointer(loc,3,gl.FLOAT,false,40,0);
+      if(colors) { gl.enableVertexAttribArray(mc);gl.vertexAttribPointer(mc,3,gl.FLOAT,false,40,12);
+        gl.enableVertexAttribArray(surface);gl.vertexAttribPointer(surface,4,gl.FLOAT,false,40,24); }
     }
     function geometry(pack) {
-      solidCount=upload(solid,pack.solids);
+      gl.useProgram(mainProgram);
+      gl.uniform3fv(u.hearth,pack.hearth || [80,80,80]);
+      gl.disableVertexAttribArray(surface);
+      // The old polygon decals remain available in plan and software fallback.
+      solidCount=upload(solid,pack.solids.filter(t=>t.finish>=0));
       glassCount=upload(glass,pack.glass.filter(t=>!t.glassNormal));
       clearCount=upload(clearGlass,pack.glass.filter(t=>t.glassNormal));
-      const lines=new Float32Array(pack.edges.length*12);let i=0;
-      for(const edge of pack.edges) for(const p of edge) { lines.set(p,i);i+=6; }
-      gl.bindBuffer(gl.ARRAY_BUFFER,line);gl.bufferData(gl.ARRAY_BUFFER,lines,gl.STATIC_DRAW);lineCount=lines.length/6;
+      const lines=new Float32Array(pack.edges.length*20);let i=0;
+      for(const edge of pack.edges) for(const p of edge) { lines.set(p,i);i+=10; }
+      gl.bindBuffer(gl.ARRAY_BUFFER,line);gl.bufferData(gl.ARRAY_BUFFER,lines,gl.STATIC_DRAW);lineCount=lines.length/10;
       const axes=basis(Math.atan2(KEY_LIGHT[0],KEY_LIGHT[2]),Math.asin(KEY_LIGHT[1]));
       const b=projectedLimits(pack.fits,axes);
       const size=[0,1,2].map(i=>(b[i+3]-b[i])*.53+.1),mid=[0,1,2].map(i=>(b[i+3]+b[i])*.5);
@@ -296,17 +422,17 @@
       gl.useProgram(mainProgram);gl.uniformMatrix4fv(u.m,false,view);gl.uniformMatrix4fv(u.sun,false,sun);
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadow);
       gl.uniform1i(u.shadow,0);gl.uniform1f(u.texel,1.35/resolution);
-      gl.uniform1i(u.liftPane,0);
+      gl.uniform1i(u.liftPane,0);gl.uniform3fv(u.viewDir,viewDir);
       gl.disable(gl.BLEND);gl.uniform1f(u.line,0);gl.uniform1f(u.alpha,1);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
       bind(solid,mp,true);gl.drawArrays(gl.TRIANGLES,0,solidCount);gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      gl.depthMask(false);gl.uniform1f(u.alpha,.17);gl.uniform1f(u.line,1);
+      gl.depthMask(false);gl.uniform1f(u.alpha,.085);gl.uniform1f(u.line,1);
       bind(line,mp,true);gl.drawArrays(gl.LINES,0,lineCount);
       // The tint is uniform across panes, which makes this blend independent of submission order.
       gl.uniform1f(u.line,0);gl.uniform1f(u.alpha,.14);bind(glass,mp,true);gl.drawArrays(gl.TRIANGLES,0,glassCount);
       if(clearCount){
-        gl.uniform1i(u.liftPane,1);gl.uniform3fv(u.viewDir,viewDir);
+        gl.uniform1i(u.liftPane,1);
         gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
         bind(clearGlass,mp,true);gl.drawArrays(gl.TRIANGLES,0,clearCount);gl.disable(gl.CULL_FACE);
       }
